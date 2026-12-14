@@ -3,2071 +3,271 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ujian Online Mobile — Anti Pindah Jendela</title>
-
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- SheetJS (XLSX) CDN untuk Impor & Ekspor Excel -->
+  <title>Ujian Online Siswa — Mobile Exam</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-
-  <!-- Google Font: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-          },
-          colors: {
-            brand: {
-              50: '#eff6ff',
-              100: '#dbeafe',
-              500: '#3b82f6',
-              600: '#2563eb',
-              700: '#1d4ed8',
-              800: '#1e40af',
-            }
-          }
-        }
-      }
-    };
-  </script>
-
   <style>
-    /* Pengamanan tambahan agar nyaman di layar sentuh HP dan mencegah seleksi teks yang tidak perlu saat ujian */
-    html, body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
-      overflow-x: hidden;
     }
 
-    .exam-lock-select {
-      -webkit-user-select: none;
-      -moz-user-select: none;
-      -ms-user-select: none;
-      user-select: none;
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
     }
 
-    /* Scrollbar halus untuk daftar nomor soal horizontal di HP */
-    .no-scrollbar::-webkit-scrollbar {
+    /* Sticky Top Timer Bar during Exam */
+    .sticky-timer {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(10px);
+      color: #ffffff;
+      padding: 12px 16px;
       display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-  </style>
-</head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
-
-  <!-- Toast / Notifikasi Non-Blocking (Pengganti alert) -->
-  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
-
-  <!-- Header Utama Aplikasi -->
-  <header id="app-header" class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
-    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <!-- Logo Kementerian Agama (SVG) -->
-        <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0 shadow-2xs p-1" title="Kementerian Agama RI">
-          <svg class="w-full h-full" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Kementerian Agama">
-            <!-- Bintang Sudut Delapan di Puncak -->
-            <path d="M32 5L34.7 10.2L40.5 8.8L38.8 14.5L44 17.5L38.5 19.6L39.5 25.4L34.5 21.8L32 27L29.5 21.8L24.5 25.4L25.5 19.6L20 17.5L25.2 14.5L23.5 8.8L29.3 10.2L32 5Z" fill="#eab308" stroke="#ca8a04" stroke-width="1.2" />
-            <!-- Kubah Hijau -->
-            <path d="M18 39C18 28.5 24.3 22 32 22C39.7 22 46 28.5 46 39H18Z" fill="#15803d" stroke="#14532d" stroke-width="1.5" />
-            <!-- Garis Aksen Kubah -->
-            <path d="M25 39C25 30.5 28.1 24.5 32 24.5C35.9 24.5 39 30.5 39 39" stroke="#86efac" stroke-width="1.3" stroke-linecap="round" />
-            <!-- Badan & Pilar Bangunan -->
-            <rect x="14" y="39" width="36" height="11" rx="2" fill="#166534" stroke="#14532d" stroke-width="1.4" />
-            <rect x="27" y="42" width="10" height="8" rx="1" fill="#fef08a" />
-            <!-- Pita Dasar Emas -->
-            <path d="M10 52C21 56.5 43 56.5 54 52L52 58.5C41.5 62 22.5 62 12 58.5L10 52Z" fill="#eab308" stroke="#a16207" stroke-width="1.3" />
-          </svg>
-        </div>
-        <div class="min-w-0">
-          <h1 id="header-exam-title" class="text-sm sm:text-base font-bold text-slate-900 truncate">
-            Portal Ujian Online HP
-          </h1>
-          <p id="header-exam-subtitle" class="text-xs text-slate-500 truncate">
-            Kementerian Agama • Anti-Pindah Jendela • Tanpa Pembahasan
-          </p>
-        </div>
-      </div>
-
-      <!-- Tombol Navigasi Cepat Saat Bukan Sedang Ujian Aktif -->
-      <div id="header-actions" class="flex items-center gap-1.5 shrink-0">
-        <button
-          type="button"
-          onclick="switchView('student')"
-          id="nav-student-btn"
-          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-brand-600 text-white hover:bg-brand-700"
-        >
-          Mode Siswa
-        </button>
-        <button
-          type="button"
-          onclick="openTeacherPinModal()"
-          id="nav-teacher-btn"
-          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center gap-1.5"
-        >
-          <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-          </svg>
-          <span>Mode Guru</span>
-          <span id="recap-count-badge" class="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-slate-700 text-white">0</span>
-        </button>
-      </div>
-
-      <!-- Indikator Status Saat Ujian Berlangsung -->
-      <div id="exam-status-bar" class="hidden items-center gap-2 shrink-0">
-        <div id="violation-badge" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1">
-          <span>Pelanggaran:</span>
-          <span id="violation-count-text">0/2</span>
-        </div>
-        <div id="timer-badge" class="px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-mono font-bold bg-slate-900 text-white">
-          30:00
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- Kontainer Utama -->
-  <main class="flex-1 w-full max-w-4xl mx-auto px-4 py-5 sm:py-6">
-
-    <!-- ===================================================================== -->
-    <!-- HALAMAN 1A: TAMPILAN SISWA (IDENTITAS & ATURAN UJIAN)                -->
-    <!-- ===================================================================== -->
-    <section id="view-student" class="space-y-5">
-      <!-- Kartu Identitas Siswa & Aturan Anti-Pindah Jendela -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6 space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
-          <div class="flex items-start gap-3">
-            <!-- Logo Kementerian Agama di Kartu Identitas Siswa -->
-            <div class="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0 p-1.5 mt-0.5" title="Kementerian Agama RI">
-              <svg class="w-full h-full" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Kementerian Agama">
-                <path d="M32 5L34.7 10.2L40.5 8.8L38.8 14.5L44 17.5L38.5 19.6L39.5 25.4L34.5 21.8L32 27L29.5 21.8L24.5 25.4L25.5 19.6L20 17.5L25.2 14.5L23.5 8.8L29.3 10.2L32 5Z" fill="#eab308" stroke="#ca8a04" stroke-width="1.2" />
-                <path d="M18 39C18 28.5 24.3 22 32 22C39.7 22 46 28.5 46 39H18Z" fill="#15803d" stroke="#14532d" stroke-width="1.5" />
-                <path d="M25 39C25 30.5 28.1 24.5 32 24.5C35.9 24.5 39 30.5 39 39" stroke="#86efac" stroke-width="1.3" stroke-linecap="round" />
-                <rect x="14" y="39" width="36" height="11" rx="2" fill="#166534" stroke="#14532d" stroke-width="1.4" />
-                <rect x="27" y="42" width="10" height="8" rx="1" fill="#fef08a" />
-                <path d="M10 52C21 56.5 43 56.5 54 52L52 58.5C41.5 62 22.5 62 12 58.5L10 52Z" fill="#eab308" stroke="#a16207" stroke-width="1.3" />
-              </svg>
-            </div>
-            <div>
-              <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-1">
-                KEMENTERIAN AGAMA • TAMPILAN SISWA
-              </span>
-              <h2 class="text-lg sm:text-xl font-bold text-slate-900">Identitas Peserta & Ketentuan Ujian</h2>
-              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-                Isi nama lengkap dan kelas lalu tekan tombol mulai untuk mengerjakan ujian di HP.
-              </p>
-            </div>
-          </div>
-          <div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-600 shrink-0">
-            <div>Jumlah Soal: <strong id="student-question-count" class="text-slate-900">0</strong></div>
-            <div>Durasi: <strong id="student-duration-label" class="text-slate-900">30 Menit</strong></div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label for="student-name" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
-              Nama Lengkap Siswa <span class="text-red-600">*</span>
-            </label>
-            <input
-              type="text"
-              id="student-name"
-              placeholder="Contoh: Rizky Pratama"
-              class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none text-sm font-medium transition"
-            />
-          </div>
-
-          <div>
-            <label for="student-class" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
-              Kelas / No. Absen <span class="text-red-600">*</span>
-            </label>
-            <input
-              type="text"
-              id="student-class"
-              placeholder="Contoh: IX-A / 14"
-              class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none text-sm font-medium transition"
-            />
-          </div>
-        </div>
-
-        <!-- Kotak Aturan Ketat Anti-Pindah Jendela -->
-        <div class="rounded-2xl bg-red-50 border border-red-200 p-4 space-y-2">
-          <div class="flex items-center gap-2 text-red-800 font-bold text-sm">
-            <svg class="w-5 h-5 shrink-0 text-red-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-            <span>PERATURAN ANTI-PINDAH JENDELA (WAJIB DIPATUHI)</span>
-          </div>
-          <ul class="text-xs sm:text-sm text-red-900 space-y-1.5 list-disc pl-5">
-            <li>Dilarang berpindah tab, meminimalkan browser, membuka aplikasi lain di HP, atau meninggalkan jendela ujian.</li>
-            <li><strong>Pelanggaran ke-1:</strong> Muncul peringatan keras (1/2 pelanggaran). Klik tombol lanjutkan untuk kembali mengerjakan.</li>
-            <li><strong>Pelanggaran ke-2:</strong> Ujian otomatis dihentikan dan <strong>nilai langsung ditetapkan menjadi 0</strong>.</li>
-          </ul>
-        </div>
-
-        <!-- Tombol Mulai Ujian -->
-        <button
-          type="button"
-          onclick="startExam()"
-          class="w-full py-3.5 px-5 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md shadow-brand-600/20 transition flex items-center justify-center gap-2"
-        >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span>Mulai Kerjakan Ujian Sekarang</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- HALAMAN 1B: MODE GURU (PENGATURAN UJIAN, IMPOR EXCEL & REKAP NILAI) -->
-    <!-- ===================================================================== -->
-    <section id="view-teacher" class="hidden space-y-5">
-      <!-- Kartu Pengaturan Ujian & Impor Soal Excel -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6 space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
-          <div>
-            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-1">
-              MODE GURU
-            </span>
-            <h2 class="text-lg sm:text-xl font-bold text-slate-900">Pengaturan Ujian & Impor Soal Excel</h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Atur judul ujian, durasi, lalu impor butir soal dari file <code class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-700">.xlsx</code> atau <code class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-700">.xls</code>.
-            </p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onclick="saveActiveExamAsDefault()"
-              class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white text-sm font-semibold shadow-xs transition flex items-center justify-center gap-2"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-              </svg>
-              <span>Tetapkan Jadi Soal Utama</span>
-            </button>
-            <button
-              type="button"
-              onclick="downloadExcelTemplate()"
-              class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-semibold shadow-xs transition flex items-center justify-center gap-2"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-              <span>Unduh Template Excel (.xlsx)</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Opsi Layar Penuh (Fullscreen) -->
-        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 flex items-start sm:items-center justify-between gap-3">
-          <div class="flex items-start gap-3">
-            <div class="w-8 h-8 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-              </svg>
-            </div>
-            <div>
-              <p class="text-sm font-semibold text-slate-800">Minta Mode Layar Penuh (Fullscreen) Saat Mulai</p>
-              <p class="text-xs text-slate-500">Membantu mengurangi gangguan tampilan browser saat siswa mengerjakan di HP.</p>
-            </div>
-          </div>
-          <label class="relative inline-flex items-center cursor-pointer shrink-0 mt-1 sm:mt-0">
-            <input type="checkbox" id="setup-fullscreen" class="sr-only peer" checked />
-            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
-          </label>
-        </div>
-
-        <!-- Area Unggah File Excel -->
-        <div>
-          <label class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
-            Impor File Soal (.xlsx / .xls)
-          </label>
-          <label
-            for="excel-file-input"
-            id="dropzone-excel"
-            class="flex flex-col items-center justify-center w-full p-6 border-2 border-dashed border-slate-300 hover:border-brand-500 bg-slate-50/70 hover:bg-brand-50/40 rounded-2xl cursor-pointer transition text-center"
-          >
-            <div class="w-12 h-12 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center mb-2.5">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-            </div>
-            <p class="text-sm font-semibold text-slate-800">
-              Ketuk untuk memilih file Excel (.xlsx / .xls)
-            </p>
-            <p class="text-xs text-slate-500 mt-1">
-              Kolom didukung: <span class="font-medium text-slate-700">Pertanyaan, Opsi A, Opsi B, Opsi C, Opsi D, Opsi E, Jawaban Benar, Poin</span>
-            </p>
-            <input type="file" id="excel-file-input" accept=".xlsx,.xls" class="hidden" onchange="handleExcelUpload(event)" />
-          </label>
-        </div>
-
-        <!-- Ringkasan Bank Soal Aktif -->
-        <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div class="flex items-center gap-2">
-              <span class="text-sm font-bold text-slate-800">Daftar Soal Aktif:</span>
-              <span id="question-count-pill" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-600 text-white">
-                0 Soal
-              </span>
-              <span id="total-points-pill" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">
-                Total Bobot: 0 Poin
-              </span>
-            </div>
-            <button
-              type="button"
-              onclick="toggleQuestionPreviewList()"
-              id="toggle-preview-list-btn"
-              class="text-xs font-semibold text-brand-700 hover:underline"
-            >
-              Lihat Daftar Soal
-            </button>
-          </div>
-
-          <p id="question-source-info" class="text-xs text-slate-500">
-            Memuat soal bawaan contoh. Anda dapat mengunduh template Excel, mengeditnya, lalu mengimpor ulang.
-          </p>
-          <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span id="published-package-status" class="text-slate-500 font-medium">
-              Paket tersimpan di perangkat ini: Belum ditetapkan.
-            </span>
-            <button
-              type="button"
-              onclick="resetToBuiltInDefaultQuestions()"
-              class="text-xs font-semibold text-red-600 hover:underline"
-            >
-              Kembalikan ke Soal Contoh Bawaan
-            </button>
-          </div>
-
-          <!-- Pratinjau Daftar Soal (Tanpa Pembahasan) -->
-          <div id="question-preview-container" class="hidden mt-3 space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
-        </div>
-
-        <div class="flex justify-end">
-          <button
-            type="button"
-            onclick="switchView('student')"
-            class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold transition"
-          >
-            Beralih ke Tampilan Siswa →
-          </button>
-        </div>
-      </div>
-
-      <!-- Kartu Buat & Bagikan Link Ujian ke HP Siswa -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6 space-y-4">
-        <div class="border-b border-slate-100 pb-3">
-          <h2 class="text-lg sm:text-xl font-bold text-slate-900">Bagikan Link Ujian ke HP Siswa</h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Buat tautan khusus untuk dibagikan ke grup kelas (WhatsApp/Telegram). Link akan membuka langsung tampilan siswa beserta judul, durasi, dan soal yang sudah Anda siapkan.
-          </p>
-        </div>
-
-        <div class="flex flex-col sm:flex-row gap-2.5">
-          <input
-            type="text"
-            id="share-student-link-input"
-            readonly
-            placeholder="Tekan 'Buat Link Siswa' untuk menghasilkan tautan..."
-            class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-800 text-xs sm:text-sm font-mono outline-none"
-          />
-          <button
-            type="button"
-            onclick="generateStudentShareLink()"
-            class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold transition shrink-0"
-          >
-            Buat Link Siswa
-          </button>
-          <button
-            type="button"
-            onclick="copyStudentShareLink()"
-            class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold transition shrink-0"
-          >
-            Salin Link
-          </button>
-        </div>
-
-        <p id="share-link-status" class="text-xs text-slate-500">
-          Catatan: Jika file ini dibuka sebagai berkas lokal (<code class="px-1 py-0.5 bg-slate-100 rounded">file://</code>), unggah/host terlebih dahulu ke web hosting atau GitHub Pages agar link dapat diakses dari HP siswa.
-        </p>
-      </div>
-
-      <!-- Kartu Rekap Nilai Siswa (Mode Guru) -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
-          <div>
-            <h2 class="text-lg sm:text-xl font-bold text-slate-900">Rekap Nilai Siswa</h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Daftar hasil pengerjaan ujian termasuk peserta yang mendapatkan nilai 0 akibat 2 pelanggaran pindah jendela.
-            </p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onclick="exportScoresToExcel()"
-              class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-              <span>Ekspor Excel (.xlsx)</span>
-            </button>
-            <button
-              type="button"
-              onclick="clearRecapScores()"
-              class="px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs sm:text-sm font-semibold transition"
-            >
-              Hapus Rekap
-            </button>
-          </div>
-        </div>
-
-        <!-- Tabel Responsif -->
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
-                <th class="py-3 px-3">No</th>
-                <th class="py-3 px-3">Nama Siswa</th>
-                <th class="py-3 px-3">Kelas</th>
-                <th class="py-3 px-3 text-center">Pelanggaran</th>
-                <th class="py-3 px-3 text-center">Benar</th>
-                <th class="py-3 px-3 text-center">Nilai</th>
-                <th class="py-3 px-3">Status</th>
-              </tr>
-            </thead>
-            <tbody id="recap-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- HALAMAN 2: PENGERJAAN SOAL UJIAN (MOBILE-FIRST)                      -->
-    <!-- ===================================================================== -->
-    <section id="view-exam" class="hidden space-y-4 exam-lock-select">
-      <!-- Info Peserta & Progres Jawaban -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-2 shadow-xs">
-        <div class="min-w-0">
-          <p class="text-xs text-slate-500">Peserta Ujian</p>
-          <p id="exam-student-info" class="text-sm font-bold text-slate-900 truncate">-</p>
-        </div>
-        <div class="flex items-center gap-3 text-xs sm:text-sm">
-          <div class="bg-slate-100 px-3 py-1.5 rounded-xl font-semibold text-slate-700">
-            Terjawab: <span id="answered-count" class="text-brand-700 font-bold">0</span>/<span id="total-questions-count">0</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Strip Nomor Soal (Mudah Disentuh di HP) -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs">
-        <div class="flex items-center justify-between mb-2 px-1">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Navigasi Nomor Soal</span>
-          <span class="text-[11px] text-slate-400">Geser ke samping</span>
-        </div>
-        <div id="question-nav-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-      </div>
-
-      <!-- Kartu Soal Aktif -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-5">
-        <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <span id="current-question-badge" class="px-3 py-1 rounded-xl bg-brand-50 text-brand-700 text-xs sm:text-sm font-bold">
-            Soal No. 1
-          </span>
-          <span id="current-question-points" class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">
-            Bobot: 10 Poin
-          </span>
-        </div>
-
-        <!-- Teks Pertanyaan -->
-        <div id="question-prompt-text" class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed">
-          Memuat pertanyaan...
-        </div>
-
-        <!-- Daftar Opsi Pilihan Ganda (Area Sentuh Besar) -->
-        <div id="options-list" class="space-y-3"></div>
-
-        <!-- Tombol Navigasi Sebelumnya / Berikutnya -->
-        <div class="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            id="prev-question-btn"
-            onclick="prevQuestion()"
-            class="flex-1 sm:flex-none px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-700 font-semibold text-sm transition disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-1.5"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-            </svg>
-            <span>Sebelumnya</span>
-          </button>
-
-          <button
-            type="button"
-            id="next-question-btn"
-            onclick="nextQuestion()"
-            class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold text-sm transition disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-1.5"
-          >
-            <span>Berikutnya</span>
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- Tombol Kirim Ujian Normal -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div class="text-xs sm:text-sm text-slate-600">
-          Pastikan semua jawaban sudah sesuai sebelum menekan tombol kirim ujian.
-        </div>
-        <button
-          type="button"
-          onclick="requestSubmitExam()"
-          class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition shrink-0"
-        >
-          Kirim Ujian Sekarang
-        </button>
-      </div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- HALAMAN 3: HASIL UJIAN AKHIR (TANPA PEMBAHASAN SOAL)                -->
-    <!-- ===================================================================== -->
-    <section id="view-result" class="hidden space-y-5">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <!-- Banner Status (Normal vs Penalti Nilai 0) -->
-        <div id="result-banner" class="p-6 text-white bg-emerald-600">
-          <div class="flex items-center gap-3">
-            <div id="result-icon-box" class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
-              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-            <div>
-              <p id="result-status-label" class="text-xs font-bold uppercase tracking-wider opacity-90">
-                Ujian Selesai
-              </p>
-              <h2 id="result-headline" class="text-xl sm:text-2xl font-extrabold mt-0.5">
-                Rekap Nilai Ujian Anda
-              </h2>
-            </div>
-          </div>
-          <p id="result-description" class="text-sm mt-3 text-white/95 leading-relaxed">
-            Jawaban Anda telah tercatat ke sistem.
-          </p>
-        </div>
-
-        <!-- Ringkasan Nilai Utama -->
-        <div class="p-5 sm:p-6 space-y-5">
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 text-center">
-              <p class="text-xs text-slate-500 font-medium">Nilai Akhir</p>
-              <p id="result-final-score" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</p>
-            </div>
-            <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 text-center">
-              <p class="text-xs text-slate-500 font-medium">Poin Diperoleh</p>
-              <p id="result-points-earned" class="text-xl sm:text-2xl font-bold text-slate-800 mt-1.5">0 / 0</p>
-            </div>
-            <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 text-center">
-              <p class="text-xs text-slate-500 font-medium">Jawaban Benar</p>
-              <p id="result-correct-count" class="text-xl sm:text-2xl font-bold text-slate-800 mt-1.5">0 / 0</p>
-            </div>
-            <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 text-center">
-              <p class="text-xs text-slate-500 font-medium">Pelanggaran</p>
-              <p id="result-violations" class="text-xl sm:text-2xl font-bold text-slate-800 mt-1.5">0 / 2</p>
-            </div>
-          </div>
-
-          <!-- Detail Peserta -->
-          <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4 text-xs sm:text-sm space-y-2">
-            <div class="flex justify-between gap-2">
-              <span class="text-slate-500">Nama Siswa:</span>
-              <span id="result-student-name" class="font-bold text-slate-900">-</span>
-            </div>
-            <div class="flex justify-between gap-2">
-              <span class="text-slate-500">Kelas:</span>
-              <span id="result-student-class" class="font-bold text-slate-900">-</span>
-            </div>
-            <div class="flex justify-between gap-2">
-              <span class="text-slate-500">Judul Ujian:</span>
-              <span id="result-exam-title" class="font-semibold text-slate-800 text-right">-</span>
-            </div>
-            <div class="flex justify-between gap-2">
-              <span class="text-slate-500">Status Penyelesaian:</span>
-              <span id="result-completion-reason" class="font-bold text-slate-800 text-right">-</span>
-            </div>
-          </div>
-
-          <!-- Tombol Tindakan di Halaman Hasil -->
-          <div class="flex flex-col sm:flex-row gap-3 pt-1">
-            <button
-              type="button"
-              onclick="switchView('teacher')"
-              class="flex-1 py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm transition"
-            >
-              Buka Rekap Mode Guru
-            </button>
-            <button
-              type="button"
-              onclick="prepareNewStudent()"
-              class="flex-1 py-3 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm transition"
-            >
-              Kembali ke Tampilan Siswa
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- ===================================================================== -->
-  <!-- MODAL PERINGATAN PELANGGARAN KE-1 (1/2)                              -->
-  <!-- ===================================================================== -->
-  <div id="violation-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-red-500 space-y-4 animate-[fadeIn_0.15s_ease-out]">
-      <div class="flex items-center gap-3">
-        <div class="w-12 h-12 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
-          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-          </svg>
-        </div>
-        <div>
-          <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-red-600 text-white">
-            PERINGATAN PELANGGARAN 1 / 2
-          </span>
-          <h3 class="text-lg font-extrabold text-slate-900 mt-1">
-            Terdeteksi Keluar / Pindah Jendela!
-          </h3>
-        </div>
-      </div>
-
-      <p class="text-sm text-slate-700 leading-relaxed">
-        Sistem mendeteksi Anda berpindah tab, meminimalkan jendela, atau meninggalkan halaman ujian di HP.
-      </p>
-
-      <div class="rounded-2xl bg-red-50 border border-red-200 p-3.5 text-xs sm:text-sm text-red-900 font-semibold">
-        Perhatian: Ini adalah pelanggaran ke-1 dari maksimal 2. Jika Anda berpindah jendela sekali lagi (pelanggaran ke-2), ujian akan langsung dihentikan dan <u>nilai otomatis menjadi 0</u>.
-      </div>
-
-      <button
-        type="button"
-        onclick="acknowledgeViolationWarning()"
-        class="w-full py-3.5 px-5 rounded-2xl bg-red-600 hover:bg-red-700 active:scale-[0.99] text-white font-bold text-sm shadow-md transition"
-      >
-        Saya Mengerti — Lanjutkan Ujian
-      </button>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- MODAL KONFIRMASI KIRIM UJIAN                                          -->
-  <!-- ===================================================================== -->
-  <div id="confirm-submit-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-      <h3 class="text-lg font-extrabold text-slate-900">Kirim Jawaban Ujian?</h3>
-      <p id="confirm-submit-text" class="text-sm text-slate-600 leading-relaxed">
-        Apakah Anda yakin ingin mengakhiri dan mengirim jawaban ujian sekarang?
-      </p>
-      <div class="flex gap-3 pt-2">
-        <button
-          type="button"
-          onclick="closeConfirmSubmitModal()"
-          class="flex-1 py-3 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm transition"
-        >
-          Batal
-        </button>
-        <button
-          type="button"
-          onclick="finalizeExamSubmission('Selesai Normal', false)"
-          class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition"
-        >
-          Ya, Kirim
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- MODAL VERIFIKASI PIN MODE GURU                                        -->
-  <!-- ===================================================================== -->
-  <div id="teacher-pin-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-          </svg>
-        </div>
-        <div>
-          <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Akses Mode Guru</h3>
-          <p class="text-xs text-slate-500">Masukkan PIN guru untuk membuka pengaturan & rekap.</p>
-        </div>
-      </div>
-
-      <div>
-        <label for="teacher-pin-input" class="block text-xs font-semibold text-slate-700 mb-1.5">
-          PIN Mode Guru
-        </label>
-        <input
-          type="password"
-          id="teacher-pin-input"
-          maxlength="8"
-          inputmode="numeric"
-          placeholder="Masukkan PIN..."
-          onkeydown="if (event.key === 'Enter') verifyTeacherPin()"
-          class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 outline-none text-sm font-mono font-bold tracking-widest"
-        />
-        <p id="teacher-pin-error" class="hidden text-xs font-semibold text-red-600 mt-1.5">
-          PIN salah! Silakan coba kembali.
-        </p>
-      </div>
-
-      <div class="flex gap-2.5 pt-1">
-        <button
-          type="button"
-          onclick="closeTeacherPinModal()"
-          class="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm transition"
-        >
-          Batal
-        </button>
-        <button
-          type="button"
-          onclick="verifyTeacherPin()"
-          class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition"
-        >
-          Masuk
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- LOGIKA APLIKASI (IMPOR/EKSPOR EXCEL, ANTI-PINDAH JENDELA, REKAP NILAI) -->
-  <!-- ===================================================================== -->
-  <script>
-    // =========================================================================
-    // UTILITAS NOTIFIKASI TOAST (NON-BLOCKING, TANPA alert())
-    // =========================================================================
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-
-      const styles = {
-        success: 'bg-emerald-600 text-white border-emerald-700',
-        error: 'bg-red-600 text-white border-red-700',
-        warning: 'bg-amber-500 text-slate-950 border-amber-600',
-        info: 'bg-slate-900 text-white border-slate-800'
-      };
-
-      const toast = document.createElement('div');
-      toast.className = `px-4 py-3 rounded-2xl border shadow-lg text-xs sm:text-sm font-semibold pointer-events-auto transition-all duration-200 ${styles[type] || styles.info}`;
-      toast.textContent = message;
-
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.classList.add('opacity-0', '-translate-y-2');
-        setTimeout(() => toast.remove(), 220);
-      }, 3200);
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.2);
     }
 
-    // =========================================================================
-    // DATA CONTOH SOAL BAWAAN (TANPA PEMBAHASAN)
-    // =========================================================================
-    const DEFAULT_QUESTIONS = [
-      {
-        id: 1,
-        question: "Jika sebuah toko memberikan diskon 20% untuk baju seharga Rp150.000, berapa harga yang harus dibayar pembeli?",
-        options: {
-          A: "Rp110.000",
-          B: "Rp120.000",
-          C: "Rp125.000",
-          D: "Rp130.000",
-          E: "Rp135.000"
-        },
-        answer: "B",
-        points: 20
-      },
-      {
-        id: 2,
-        question: "Hasil dari 3² + 4² adalah ....",
-        options: {
-          A: "12",
-          B: "14",
-          C: "25",
-          D: "49",
-          E: "7"
-        },
-        answer: "C",
-        points: 20
-      },
-      {
-        id: 3,
-        question: "Manakah yang termasuk perangkat lunak (software) pengolah angka?",
-        options: {
-          A: "Microsoft Excel",
-          B: "Keyboard",
-          C: "Scanner",
-          D: "Flashdisk",
-          E: "Monitor"
-        },
-        answer: "A",
-        points: 20
-      },
-      {
-        id: 4,
-        question: "Jika hari ini hari Senin, maka 10 hari lagi adalah hari ....",
-        options: {
-          A: "Rabu",
-          B: "Kamis",
-          C: "Jumat",
-          D: "Sabtu",
-          E: "Minggu"
-        },
-        answer: "B",
-        points: 20
-      },
-      {
-        id: 5,
-        question: "Bilangan prima yang terletak antara 10 dan 20 adalah ....",
-        options: {
-          A: "11, 13, 15, 17, 19",
-          B: "11, 13, 17, 19",
-          C: "13, 15, 17, 19",
-          D: "11, 12, 13, 17, 19",
-          E: "11, 13, 17, 18, 19"
-        },
-        answer: "B",
-        points: 20
-      }
-    ];
-
-    // =========================================================================
-    // STATE APLIKASI
-    // =========================================================================
-    const state = {
-      view: 'student', // 'student' | 'teacher' | 'exam' | 'result'
-      examTitle: 'Penilaian Harian — Matematika & Logika',
-      durationMinutes: 30,
-      requireFullscreen: true,
-      teacherPin: '1234',
-      isTeacherUnlocked: false,
-      questions: JSON.parse(JSON.stringify(DEFAULT_QUESTIONS)),
-      questionSourceLabel: 'Menggunakan 5 soal bawaan contoh.',
-      studentName: '',
-      studentClass: '',
-      isExamActive: false,
-      isViolationModalOpen: false,
-      currentQuestionIndex: 0,
-      answers: {}, // { [questionId]: 'A' | 'B' | 'C' | 'D' | 'E' }
-      violations: 0,
-      timerInterval: null,
-      remainingSeconds: 1800,
-      lastViolationTimestamp: 0, // Mencegah double-trigger berdekatan dari visibilitychange + blur
-      recapList: []
-    };
-
-    // =========================================================================
-    // INISIALISASI
-    // =========================================================================
-    const CUSTOM_EXAM_STORAGE_KEY = 'ujian_hp_custom_exam_v1';
-
-    function loadTeacherPin() {
-      try {
-        const savedPin = localStorage.getItem('ujian_hp_teacher_pin_v1');
-        if (savedPin && /^[0-9]{4,8}$/.test(savedPin)) {
-          state.teacherPin = savedPin;
-        }
-      } catch (e) {
-        console.warn('Gagal memuat PIN guru dari localStorage:', e);
-      }
-
-      const displayEl = document.getElementById('current-teacher-pin-display');
-      if (displayEl) {
-        displayEl.textContent = state.teacherPin;
-      }
+    .sticky-timer.active {
+      display: flex;
     }
 
-    function loadSavedCustomExam() {
-      try {
-        const raw = localStorage.getItem(CUSTOM_EXAM_STORAGE_KEY);
-        if (!raw) return false;
-
-        const parsed = JSON.parse(raw);
-        if (!parsed || !Array.isArray(parsed.questions) || parsed.questions.length === 0) {
-          return false;
-        }
-
-        const validQuestions = parsed.questions
-          .map((q, idx) => ({
-            id: idx + 1,
-            question: String(q.question || '').trim(),
-            options: {
-              A: String(q.options?.A ?? '-'),
-              B: String(q.options?.B ?? '-'),
-              C: String(q.options?.C ?? '-'),
-              D: String(q.options?.D ?? '-'),
-              E: String(q.options?.E ?? '-')
-            },
-            answer: String(q.answer || 'A').toUpperCase(),
-            points: Number.isFinite(Number(q.points)) && Number(q.points) > 0 ? Number(q.points) : 10
-          }))
-          .filter((q) => q.question.length > 0);
-
-        if (validQuestions.length === 0) return false;
-
-        state.questions = validQuestions;
-        if (typeof parsed.title === 'string' && parsed.title.trim()) {
-          state.examTitle = parsed.title.trim();
-          const titleInput = document.getElementById('setup-exam-title');
-          if (titleInput) titleInput.value = state.examTitle;
-        }
-        if (Number.isFinite(Number(parsed.duration)) && Number(parsed.duration) > 0) {
-          state.durationMinutes = Number(parsed.duration);
-          const durInput = document.getElementById('setup-duration');
-          if (durInput) durInput.value = String(state.durationMinutes);
-        }
-        if (typeof parsed.fullscreen === 'boolean') {
-          state.requireFullscreen = parsed.fullscreen;
-          const fsCheckbox = document.getElementById('setup-fullscreen');
-          if (fsCheckbox) fsCheckbox.checked = parsed.fullscreen;
-        }
-
-        state.questionSourceLabel = `Menggunakan soal utama tersimpan (${validQuestions.length} soal).`;
-        updatePublishedPackageStatus(`Paket utama tersimpan: "${state.examTitle}" (${validQuestions.length} soal).`);
-        return true;
-      } catch (err) {
-        console.warn('Gagal memuat paket soal utama tersimpan:', err);
-        return false;
-      }
+    .timer-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
     }
 
-    function updatePublishedPackageStatus(text, isActive = true) {
-      const statusEl = document.getElementById('published-package-status');
-      if (!statusEl) return;
-      statusEl.textContent = text;
-      statusEl.className = isActive
-        ? 'text-emerald-700 font-semibold'
-        : 'text-slate-500 font-medium';
+    .timer-exam-title {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    function saveActiveExamAsDefault() {
-      try {
-        if (!Array.isArray(state.questions) || state.questions.length === 0) {
-          showToast('Tidak ada soal aktif untuk ditetapkan sebagai soal utama.', 'error');
-          return;
-        }
-
-        syncExamTitle();
-        const durationEl = document.getElementById('setup-duration');
-        const durVal = durationEl ? parseInt(durationEl.value, 10) : state.durationMinutes;
-        const safeDur = Number.isFinite(durVal) && durVal > 0 ? durVal : 30;
-        const wantFullscreen = Boolean(document.getElementById('setup-fullscreen')?.checked);
-
-        const payload = {
-          title: state.examTitle,
-          duration: safeDur,
-          fullscreen: wantFullscreen,
-          questions: state.questions.map((q, idx) => ({
-            id: idx + 1,
-            question: q.question,
-            options: {
-              A: q.options?.A ?? '-',
-              B: q.options?.B ?? '-',
-              C: q.options?.C ?? '-',
-              D: q.options?.D ?? '-',
-              E: q.options?.E ?? '-'
-            },
-            answer: q.answer || 'A',
-            points: Number(q.points) || 10
-          }))
-        };
-
-        localStorage.setItem(CUSTOM_EXAM_STORAGE_KEY, JSON.stringify(payload));
-        state.durationMinutes = safeDur;
-        state.requireFullscreen = wantFullscreen;
-        state.questionSourceLabel = `Menggunakan soal utama tersimpan (${payload.questions.length} soal).`;
-        updatePublishedPackageStatus(`Paket utama tersimpan: "${payload.title}" (${payload.questions.length} soal).`, true);
-        renderQuestionBankSummary();
-        generateStudentShareLink();
-        showToast('Soal utama berhasil disimpan dan link siswa diperbarui!', 'success');
-      } catch (err) {
-        console.error('Gagal menyimpan paket soal utama:', err);
-        showToast('Gagal menyimpan paket soal utama.', 'error');
-      }
+    .timer-progress {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #e2e8f0;
     }
 
-    function resetToBuiltInDefaultQuestions() {
-      try {
-        localStorage.removeItem(CUSTOM_EXAM_STORAGE_KEY);
-      } catch (err) {
-        console.warn('Gagal menghapus paket soal tersimpan:', err);
-      }
-      state.questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
-      state.examTitle = 'Penilaian Harian — Matematika & Logika';
-      state.durationMinutes = 30;
-      const titleInput = document.getElementById('setup-exam-title');
-      const durInput = document.getElementById('setup-duration');
-      if (titleInput) titleInput.value = state.examTitle;
-      if (durInput) durInput.value = '30';
-      state.questionSourceLabel = 'Menggunakan 5 soal bawaan contoh.';
-      updatePublishedPackageStatus('Paket tersimpan di perangkat ini: Belum ditetapkan.', false);
-      syncExamTitle();
-      renderQuestionBankSummary();
-      showToast('Dikembalikan ke soal contoh bawaan.', 'info');
+    .timer-clock {
+      font-variant-numeric: tabular-nums;
+      font-size: 1.2rem;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      white-space: nowrap;
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      loadTeacherPin();
-      loadSavedRecap();
-      loadSavedCustomExam();
-      applySharedExamFromHash();
-      syncExamTitle();
-      syncStudentExamMeta();
-      renderQuestionBankSummary();
-      renderRecapTable();
-      setupAntiCheatListeners();
-    });
-
-    function encodeExamPayloadBase64Url(obj) {
-      const jsonStr = JSON.stringify(obj);
-      const utf8Bytes = new TextEncoder().encode(jsonStr);
-      let binary = '';
-      for (let i = 0; i < utf8Bytes.length; i++) {
-        binary += String.fromCharCode(utf8Bytes[i]);
-      }
-      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    .timer-clock.warning {
+      background: #78350f;
+      border-color: #f59e0b;
+      color: #fef3c7;
     }
 
-    function decodeExamPayloadBase64Url(encodedStr) {
-      const base64 = encodedStr.replace(/-/g, '+').replace(/_/g, '/');
-      const padLen = (4 - (base64.length % 4)) % 4;
-      const padded = base64 + '='.repeat(padLen);
-      const binary = atob(padded);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-      }
-      const jsonStr = new TextDecoder().decode(bytes);
-      return JSON.parse(jsonStr);
+    .timer-clock.danger {
+      background: #7f1d1d;
+      border-color: #ef4444;
+      color: #fee2e2;
+      animation: pulseClock 1s infinite;
     }
 
-    function buildStudentShareUrl() {
-      syncExamTitle();
-      const durationEl = document.getElementById('setup-duration');
-      const durVal = durationEl ? parseInt(durationEl.value, 10) : state.durationMinutes;
-      const safeDur = Number.isFinite(durVal) && durVal > 0 ? durVal : 30;
-      const wantFullscreen = Boolean(document.getElementById('setup-fullscreen')?.checked);
-
-      const payload = {
-        v: 1,
-        title: state.examTitle,
-        duration: safeDur,
-        fullscreen: wantFullscreen,
-        questions: state.questions.map((q) => ({
-          question: q.question,
-          options: {
-            A: q.options?.A ?? '-',
-            B: q.options?.B ?? '-',
-            C: q.options?.C ?? '-',
-            D: q.options?.D ?? '-',
-            E: q.options?.E ?? '-'
-          },
-          answer: q.answer || 'A',
-          points: Number(q.points) || 10
-        }))
-      };
-
-      const token = encodeExamPayloadBase64Url(payload);
-      const baseUrl = `${window.location.origin}${window.location.pathname}`;
-      return `${baseUrl}?mode=student&paket=${token}#paket=${token}`;
+    @keyframes pulseClock {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
     }
 
-    function generateStudentShareLink() {
-      try {
-        if (!Array.isArray(state.questions) || state.questions.length === 0) {
-          showToast('Tidak ada soal untuk dimasukkan ke link siswa.', 'error');
-          return;
-        }
-
-        const shareUrl = buildStudentShareUrl();
-        const inputEl = document.getElementById('share-student-link-input');
-        const statusEl = document.getElementById('share-link-status');
-        if (inputEl) {
-          inputEl.value = shareUrl;
-        }
-
-        if (shareUrl.length > 32000) {
-          statusEl.textContent = 'Peringatan: Jumlah/panjang soal sangat besar sehingga tautan cukup panjang. Gunakan jumlah soal ringkas jika dibagikan lewat chat.';
-          statusEl.className = 'text-xs text-amber-700 font-medium';
-        } else if (window.location.protocol === 'file:') {
-          statusEl.textContent = 'Link berhasil dibuat, namun halaman ini masih berjalan lokal (file://). Host/unggah file HTML ini ke server web agar bisa dibuka dari HP siswa.';
-          statusEl.className = 'text-xs text-amber-700 font-medium';
-        } else {
-          statusEl.textContent = 'Link siswa siap dibagikan ke HP peserta. Saat dibuka, siswa langsung diarahkan ke Mode Siswa.';
-          statusEl.className = 'text-xs text-emerald-700 font-medium';
-        }
-
-        showToast('Link ujian untuk HP siswa berhasil dibuat!', 'success');
-      } catch (err) {
-        console.error('Gagal membuat link siswa:', err);
-        showToast('Gagal membuat link ujian siswa.', 'error');
-      }
+    .app-container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 18px 16px 48px;
     }
 
-    function copyStudentShareLink() {
-      const inputEl = document.getElementById('share-student-link-input');
-      let linkText = inputEl ? inputEl.value.trim() : '';
-
-      if (!linkText) {
-        generateStudentShareLink();
-        linkText = inputEl ? inputEl.value.trim() : '';
-      }
-
-      if (!linkText) {
-        showToast('Belum ada link yang dapat disalin.', 'warning');
-        return;
-      }
-
-      if (inputEl) {
-        inputEl.focus();
-        inputEl.select();
-        inputEl.setSelectionRange(0, linkText.length);
-      }
-
-      try {
-        const copied = document.execCommand('copy');
-        if (copied) {
-          showToast('Link siswa berhasil disalin ke clipboard!', 'success');
-        } else {
-          showToast('Silakan salin manual link yang sudah terpilih.', 'info');
-        }
-      } catch (err) {
-        showToast('Silakan salin manual link yang sudah terpilih.', 'info');
-      }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
     }
 
-    function applySharedExamFromHash() {
-      try {
-        const searchParams = new URLSearchParams(window.location.search || '');
-        const queryPaket = searchParams.get('paket') || '';
-        const hash = window.location.hash || '';
-        const hashMatch = hash.match(/paket=([A-Za-z0-9\-_]+)/);
-        const encodedToken = queryPaket || (hashMatch ? hashMatch[1] : '');
-        if (!encodedToken) return;
-
-        const decoded = decodeExamPayloadBase64Url(encodedToken);
-        if (!decoded || !Array.isArray(decoded.questions) || decoded.questions.length === 0) return;
-
-        const validQuestions = decoded.questions
-          .map((q, i) => ({
-            id: i + 1,
-            question: String(q.question || '').trim(),
-            options: {
-              A: String(q.options?.A ?? '-'),
-              B: String(q.options?.B ?? '-'),
-              C: String(q.options?.C ?? '-'),
-              D: String(q.options?.D ?? '-'),
-              E: String(q.options?.E ?? '-')
-            },
-            answer: String(q.answer || 'A').toUpperCase(),
-            points: Number.isFinite(Number(q.points)) && Number(q.points) > 0 ? Number(q.points) : 10
-          }))
-          .filter((q) => q.question.length > 0);
-
-        if (validQuestions.length === 0) return;
-
-        if (typeof decoded.title === 'string' && decoded.title.trim()) {
-          state.examTitle = decoded.title.trim();
-          const titleInput = document.getElementById('setup-exam-title');
-          if (titleInput) titleInput.value = state.examTitle;
-        }
-
-        if (Number.isFinite(Number(decoded.duration)) && Number(decoded.duration) > 0) {
-          state.durationMinutes = Number(decoded.duration);
-          const durInput = document.getElementById('setup-duration');
-          if (durInput) durInput.value = String(state.durationMinutes);
-        }
-
-        if (typeof decoded.fullscreen === 'boolean') {
-          state.requireFullscreen = decoded.fullscreen;
-          const fsCheckbox = document.getElementById('setup-fullscreen');
-          if (fsCheckbox) fsCheckbox.checked = decoded.fullscreen;
-        }
-
-        state.questions = validQuestions;
-        state.questionSourceLabel = `Paket soal dimuat otomatis dari link ujian (${validQuestions.length} soal).`;
-        switchView('student');
-      } catch (err) {
-        console.warn('Gagal memuat paket soal dari tautan:', err);
-      }
+    .header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
     }
 
-    function updateTeacherPin() {
-      const input = document.getElementById('new-teacher-pin-input');
-      const nextPin = input.value.trim();
-
-      if (!/^[0-9]{4,8}$/.test(nextPin)) {
-        showToast('PIN baru harus berupa 4 sampai 8 digit angka.', 'error');
-        input.focus();
-        return;
-      }
-
-      state.teacherPin = nextPin;
-      state.isTeacherUnlocked = true;
-      try {
-        localStorage.setItem('ujian_hp_teacher_pin_v1', nextPin);
-      } catch (e) {
-        console.warn('Gagal menyimpan PIN guru:', e);
-      }
-
-      const displayEl = document.getElementById('current-teacher-pin-display');
-      if (displayEl) displayEl.textContent = nextPin;
-      input.value = '';
-      showToast('PIN Mode Guru berhasil diperbarui.', 'success');
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
     }
 
-    function syncStudentExamMeta() {
-      const durationEl = document.getElementById('setup-duration');
-      const durVal = durationEl ? parseInt(durationEl.value, 10) : state.durationMinutes;
-      const safeDur = Number.isFinite(durVal) && durVal > 0 ? durVal : 30;
-      const countEl = document.getElementById('student-question-count');
-      const durLabelEl = document.getElementById('student-duration-label');
-      if (countEl) countEl.textContent = `${state.questions.length} Soal`;
-      if (durLabelEl) durLabelEl.textContent = `${safeDur} Menit`;
+    .badge.success { background: var(--success-soft); color: var(--success); }
+    .badge.warning { background: var(--warning-soft); color: var(--warning); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+
+    .btn-gear {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.2rem;
+      transition: background 0.15s ease, transform 0.15s ease;
     }
 
-    function syncExamTitle() {
-      const titleInput = document.getElementById('setup-exam-title');
-      const inputVal = titleInput ? titleInput.value.trim() : '';
-      state.examTitle = inputVal || state.examTitle || 'Ujian Online HP';
-      const headerTitleEl = document.getElementById('header-exam-title');
-      if (headerTitleEl) {
-        headerTitleEl.textContent = state.examTitle;
-      }
+    .btn-gear:hover {
+      background: #e2e8f0;
     }
 
-    // =========================================================================
-    // NAVIGASI TAMPILAN (VIEW)
-    // =========================================================================
-    function openTeacherPinModal() {
-      const modal = document.getElementById('teacher-pin-modal');
-      const input = document.getElementById('teacher-pin-input');
-      const errorEl = document.getElementById('teacher-pin-error');
-      if (errorEl) errorEl.classList.add('hidden');
-      if (input) input.value = '';
-      if (modal) modal.classList.remove('hidden');
-      setTimeout(() => {
-        if (input) input.focus();
-      }, 60);
+    .btn-gear:active {
+      transform: scale(0.96);
     }
 
-    function closeTeacherPinModal() {
-      const modal = document.getElementById('teacher-pin-modal');
-      const errorEl = document.getElementById('teacher-pin-error');
-      if (errorEl) errorEl.classList.add('hidden');
-      if (modal) modal.classList.add('hidden');
+    h1 {
+      font-size: 1.45rem;
+      line-height: 1.25;
+      margin: 6px 0 6px;
     }
 
-    function verifyTeacherPin() {
-      const input = document.getElementById('teacher-pin-input');
-      const errorEl = document.getElementById('teacher-pin-error');
-      const enteredPin = input ? input.value.trim() : '';
-
-      if (enteredPin === state.teacherPin) {
-        state.isTeacherUnlocked = true;
-        closeTeacherPinModal();
-        switchView('teacher');
-        showToast('Akses Mode Guru berhasil dibuka.', 'success');
-      } else {
-        if (errorEl) errorEl.classList.remove('hidden');
-        if (input) {
-          input.focus();
-          input.select();
-        }
-      }
+    h2 {
+      font-size: 1.15rem;
+      margin: 0 0 12px;
     }
 
-    function switchView(targetView) {
-      if (state.isExamActive && targetView !== 'exam' && targetView !== 'result') {
-        showToast('Ujian sedang berlangsung! Selesaikan atau kirim ujian terlebih dahulu.', 'warning');
-        return;
-      }
-
-      if (targetView === 'teacher' && !state.isTeacherUnlocked) {
-        openTeacherPinModal();
-        return;
-      }
-
-      state.view = targetView;
-
-      document.getElementById('view-student').classList.toggle('hidden', targetView !== 'student');
-      document.getElementById('view-teacher').classList.toggle('hidden', targetView !== 'teacher');
-      document.getElementById('view-exam').classList.toggle('hidden', targetView !== 'exam');
-      document.getElementById('view-result').classList.toggle('hidden', targetView !== 'result');
-
-      const isExam = targetView === 'exam';
-      document.getElementById('header-actions').classList.toggle('hidden', isExam);
-      document.getElementById('exam-status-bar').classList.toggle('hidden', !isExam);
-      document.getElementById('exam-status-bar').classList.toggle('flex', isExam);
-
-      // Highlight tombol mode terpisah di header
-      const studentBtn = document.getElementById('nav-student-btn');
-      const teacherBtn = document.getElementById('nav-teacher-btn');
-      if (targetView === 'student') {
-        studentBtn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-brand-600 text-white';
-        teacherBtn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center gap-1.5';
-      } else if (targetView === 'teacher') {
-        teacherBtn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-emerald-600 text-white flex items-center gap-1.5';
-        studentBtn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200';
-        renderRecapTable();
-      } else {
-        studentBtn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200';
-        teacherBtn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center gap-1.5';
-      }
-
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    h3 {
+      font-size: 0.98rem;
+      margin: 0 0 8px;
     }
 
-    // =========================================================================
-    // FITUR 1: UNDUH TEMPLATE EXCEL & IMPOR SOAL (.xlsx / .xls)
-    // =========================================================================
-    function downloadExcelTemplate() {
-      try {
-        if (typeof XLSX === 'undefined') {
-          showToast('Pustaka Excel (XLSX) belum termuat. Periksa koneksi internet Anda.', 'error');
-          return;
-        }
-
-        const sampleRows = [
-          {
-            'Pertanyaan': 'Ibu kota Provinsi Jawa Barat adalah ....',
-            'Opsi A': 'Bandung',
-            'Opsi B': 'Surabaya',
-            'Opsi C': 'Semarang',
-            'Opsi D': 'Yogyakarta',
-            'Opsi E': 'Serang',
-            'Jawaban Benar': 'A',
-            'Poin': 10
-          },
-          {
-            'Pertanyaan': 'Hasil dari 12 × 5 adalah ....',
-            'Opsi A': '50',
-            'Opsi B': '55',
-            'Opsi C': '60',
-            'Opsi D': '65',
-            'Opsi E': '70',
-            'Jawaban Benar': 'C',
-            'Poin': 15
-          },
-          {
-            'Pertanyaan': 'Planet terdekat dengan Matahari adalah ....',
-            'Opsi A': 'Venus',
-            'Opsi B': 'Merkurius',
-            'Opsi C': 'Mars',
-            'Opsi D': 'Bumi',
-            'Opsi E': 'Saturnus',
-            'Jawaban Benar': 'B',
-            'Poin': 15
-          }
-        ];
-
-        const worksheet = XLSX.utils.json_to_sheet(sampleRows);
-        // Atur lebar kolom agar rapi saat dibuka di Excel / WPS Office HP
-        worksheet['!cols'] = [
-          { wch: 48 },
-          { wch: 20 },
-          { wch: 20 },
-          { wch: 20 },
-          { wch: 20 },
-          { wch: 20 },
-          { wch: 16 },
-          { wch: 10 }
-        ];
-
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, 'Soal_Ujian');
-        XLSX.writeFile(workbook, 'Template_Soal_Ujian.xlsx');
-        showToast('Template_Soal_Ujian.xlsx berhasil diunduh.', 'success');
-      } catch (err) {
-        console.error('Gagal mengunduh template Excel:', err);
-        showToast('Terjadi kesalahan saat membuat template Excel.', 'error');
-      }
+    p {
+      margin: 0 0 12px;
+      color: var(--text-muted);
+      font-size: 0.95rem;
     }
 
-    function handleExcelUpload(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-
-      if (typeof XLSX === 'undefined') {
-        showToast('Pustaka SheetJS (XLSX) tidak tersedia.', 'error');
-        event.target.value = '';
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        try {
-          const data = new Uint8Array(e.target.result);
-          const workbook = XLSX.read(data, { type: 'array' });
-          const firstSheetName = workbook.SheetNames[0];
-          const worksheet = workbook.Sheets[firstSheetName];
-          const rawRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
-
-          if (!rawRows || rawRows.length === 0) {
-            showToast('File Excel kosong atau tidak memiliki baris data soal.', 'error');
-            return;
-          }
-
-          const parsedQuestions = [];
-          rawRows.forEach((row, idx) => {
-            // Normalisasi nama kolom (case-insensitive & fleksibel)
-            const normalized = {};
-            Object.keys(row).forEach((key) => {
-              const cleanKey = String(key).trim().toLowerCase().replace(/\s+/g, '_');
-              normalized[cleanKey] = row[key];
-            });
-
-            const promptText = String(
-              normalized['pertanyaan'] ||
-              normalized['soal'] ||
-              normalized['question'] ||
-              ''
-            ).trim();
-
-            const optA = String(normalized['opsi_a'] || normalized['a'] || normalized['pilihan_a'] || '').trim();
-            const optB = String(normalized['opsi_b'] || normalized['b'] || normalized['pilihan_b'] || '').trim();
-            const optC = String(normalized['opsi_c'] || normalized['c'] || normalized['pilihan_c'] || '').trim();
-            const optD = String(normalized['opsi_d'] || normalized['d'] || normalized['pilihan_d'] || '').trim();
-            const optE = String(normalized['opsi_e'] || normalized['e'] || normalized['pilihan_e'] || '').trim();
-
-            let rawAns = String(
-              normalized['jawaban_benar'] ||
-              normalized['kunci'] ||
-              normalized['kunci_jawaban'] ||
-              normalized['jawaban'] ||
-              'A'
-            ).trim().toUpperCase();
-
-            // Jika ditulis "Opsi A" atau "A.", ambil huruf A/B/C/D/E saja
-            const matchLetter = rawAns.match(/\b([ABCDE])\b/) || rawAns.match(/^([ABCDE])/);
-            const answerLetter = matchLetter ? matchLetter[1] : 'A';
-
-            const rawPoints = Number(normalized['poin'] || normalized['bobot'] || normalized['skor'] || 10);
-            const points = Number.isFinite(rawPoints) && rawPoints > 0 ? rawPoints : 10;
-
-            if (promptText && (optA || optB || optC || optD || optE)) {
-              parsedQuestions.push({
-                id: parsedQuestions.length + 1,
-                question: promptText,
-                options: {
-                  A: optA || '-',
-                  B: optB || '-',
-                  C: optC || '-',
-                  D: optD || '-',
-                  E: optE || '-'
-                },
-                answer: answerLetter,
-                points
-              });
-            }
-          });
-
-          if (parsedQuestions.length === 0) {
-            showToast('Format kolom tidak cocok. Gunakan template Excel yang disediakan.', 'error');
-            return;
-          }
-
-          state.questions = parsedQuestions;
-          state.questionSourceLabel = `Diimpor dari "${file.name}" (${parsedQuestions.length} soal valid).`;
-          saveActiveExamAsDefault();
-          renderQuestionBankSummary();
-          showToast(`Berhasil mengimpor ${parsedQuestions.length} soal dan menetapkannya sebagai soal utama!`, 'success');
-        } catch (err) {
-          console.error('Error membaca file Excel:', err);
-          showToast('Gagal membaca file Excel. Pastikan file tidak rusak.', 'error');
-        } finally {
-          event.target.value = '';
-        }
-      };
-
-      reader.readAsArrayBuffer(file);
+    .form-group {
+      margin-bottom: 14px;
     }
 
-    function renderQuestionBankSummary() {
-      const count = state.questions.length;
-      const totalPoints = state.questions.reduce((acc, q) => acc + (Number(q.points) || 0), 0);
-
-      document.getElementById('question-count-pill').textContent = `${count} Soal`;
-      document.getElementById('total-points-pill').textContent = `Total Bobot: ${totalPoints} Poin`;
-      document.getElementById('question-source-info').textContent = state.questionSourceLabel;
-      syncStudentExamMeta();
-      const listEl = document.getElementById('question-preview-container');
-      listEl.innerHTML = state.questions
-        .map((q, i) => `
-          <div class="p-3 rounded-xl bg-white border border-slate-200 text-xs space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-brand-700">No. ${i + 1} (Kunci: ${q.answer} • ${q.points} Poin)</span>
-            </div>
-            <p class="font-semibold text-slate-800">${escapeHtml(q.question)}</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-slate-600 pt-0.5">
-              <span>A. ${escapeHtml(q.options.A)}</span>
-              <span>B. ${escapeHtml(q.options.B)}</span>
-              <span>C. ${escapeHtml(q.options.C)}</span>
-              <span>D. ${escapeHtml(q.options.D)}</span>
-              <span>E. ${escapeHtml(q.options.E ?? '-')}</span>
-            </div>
-          </div>
-        `)
-        .join('');
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
     }
 
-    function toggleQuestionPreviewList() {
-      const container = document.getElementById('question-preview-container');
-      const btn = document.getElementById('toggle-preview-list-btn');
-      const isHidden = container.classList.contains('hidden');
-      container.classList.toggle('hidden', !isHidden);
-      btn.textContent = isHidden ? 'Sembunyikan Daftar Soal' : 'Lihat Daftar Soal';
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    input[type="url"] {
+      width: 100%;
+      min-height: 46px;
+      padding: 11px 14px;
+      font-size: 1rem;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
-    // =========================================================================
-    // FITUR 2 & 4: MEMULAI DAN MENGERJAKAN UJIAN DI HP
-    // =========================================================================
-    function startExam() {
-      syncExamTitle();
-      const nameVal = document.getElementById('student-name').value.trim();
-      const classVal = document.getElementById('student-class').value.trim();
-      const durationVal = parseInt(document.getElementById('setup-duration').value, 10);
-      const wantFullscreen = document.getElementById('setup-fullscreen').checked;
-
-      if (!nameVal) {
-        showToast('Nama lengkap siswa wajib diisi sebelum memulai ujian.', 'error');
-        document.getElementById('student-name').focus();
-        return;
-      }
-
-      if (!classVal) {
-        showToast('Kelas siswa wajib diisi sebelum memulai ujian.', 'error');
-        document.getElementById('student-class').focus();
-        return;
-      }
-
-      if (!Array.isArray(state.questions) || state.questions.length === 0) {
-        showToast('Belum ada soal aktif. Silakan impor soal dari Excel terlebih dahulu.', 'error');
-        return;
-      }
-
-      state.studentName = nameVal;
-      state.studentClass = classVal;
-      state.durationMinutes = Number.isFinite(durationVal) && durationVal > 0 ? durationVal : 30;
-      state.requireFullscreen = wantFullscreen;
-      state.currentQuestionIndex = 0;
-      state.answers = {};
-      state.violations = 0;
-      state.isViolationModalOpen = false;
-      state.isExamActive = true;
-      state.remainingSeconds = state.durationMinutes * 60;
-      state.lastViolationTimestamp = 0;
-
-      // Coba masuk mode layar penuh jika diaktifkan dan didukung browser
-      if (state.requireFullscreen && document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen().catch(() => {
-          // Beberapa browser HP menolak requestFullscreen tanpa interaksi khusus; tetap lanjut ujian
-        });
-      }
-
-      document.getElementById('exam-student-info').textContent = `${state.studentName} • ${state.studentClass}`;
-      document.getElementById('total-questions-count').textContent = String(state.questions.length);
-      updateViolationBadge();
-      updateTimerDisplay();
-      startTimer();
-
-      switchView('exam');
-      renderQuestionNavStrip();
-      renderCurrentQuestion();
-      updateAnsweredCount();
-      showToast('Ujian dimulai! Jangan pindah jendela/tab atau nilai akan menjadi 0.', 'info');
+    input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
     }
 
-    function startTimer() {
-      stopTimer();
-      state.timerInterval = setInterval(() => {
-        if (!state.isExamActive) return;
-
-        state.remainingSeconds -= 1;
-        updateTimerDisplay();
-
-        if (state.remainingSeconds <= 0) {
-          state.remainingSeconds = 0;
-          updateTimerDisplay();
-          finalizeExamSubmission('Waktu Habis');
-        }
-      }, 1000);
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      margin-bottom: 10px;
+      cursor: pointer;
     }
 
-    function stopTimer() {
-      if (state.timerInterval) {
-        clearInterval(state.timerInterval);
-        state.timerInterval = null;
-      }
+    .checkbox-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
-    function updateTimerDisplay() {
-      const safeSec = Math.max(0, state.remainingSeconds);
-      const mins = Math.floor(safeSec / 60);
-      const secs = safeSec % 60;
-      const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-      const timerEl = document.getElementById('timer-badge');
-      timerEl.textContent = formatted;
-
-      if (safeSec <= 60) {
-        timerEl.className = 'px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-mono font-bold bg-red-600 text-white animate-pulse';
-      } else {
-        timerEl.className = 'px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-mono font-bold bg-slate-900 text-white';
-      }
+    .checkbox-row span {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
     }
 
-    function renderQuestionNavStrip() {
-      const strip = document.getElementById('question-nav-strip');
-      strip.innerHTML = state.questions
-        .map((q, idx) => {
-          const isCurrent = idx === state.currentQuestionIndex;
-          const isAnswered = Boolean(state.answers[q.id]);
-
-          let btnClass = 'w-10 h-10 rounded-xl font-bold text-xs sm:text-sm shrink-0 transition border ';
-          if (isCurrent) {
-            btnClass += 'bg-brand-600 text-white border-brand-600 shadow-xs';
-          } else if (isAnswered) {
-            btnClass += 'bg-emerald-100 text-emerald-800 border-emerald-300';
-          } else {
-            btnClass += 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
-          }
-
-          return `
-            <button
-              type="button"
-              onclick="goToQuestion(${idx})"
-              class="${btnClass}"
-              aria-label="Soal nomor ${idx + 1}"
-            >
-              ${idx + 1}
-            </button>
-          `;
-        })
-        .join('');
-    }
-
-    function goToQuestion(index) {
-      if (index < 0 || index >= state.questions.length) return;
-      state.currentQuestionIndex = index;
-      renderQuestionNavStrip();
-      renderCurrentQuestion();
-    }
-
-    function prevQuestion() {
-      goToQuestion(state.currentQuestionIndex - 1);
-    }
-
-    function nextQuestion() {
-      goToQuestion(state.currentQuestionIndex + 1);
-    }
-
-    function renderCurrentQuestion() {
-      const q = state.questions[state.currentQuestionIndex];
-      if (!q) return;
-
-      document.getElementById('current-question-badge').textContent = `Soal No. ${state.currentQuestionIndex + 1} dari ${state.questions.length}`;
-      document.getElementById('current-question-points').textContent = `Bobot: ${q.points} Poin`;
-      document.getElementById('question-prompt-text').textContent = q.question;
-
-      const selectedOpt = state.answers[q.id] || null;
-      const letters = ['A', 'B', 'C', 'D', 'E'];
-
-      document.getElementById('options-list').innerHTML = letters
-        .map((letter) => {
-          const optionText = q.options[letter] ?? '-';
-          const isSelected = selectedOpt === letter;
-
-          const cardClass = isSelected
-            ? 'w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 border-brand-600 bg-brand-50/90 transition flex items-start gap-3.5 shadow-2xs'
-            : 'w-full text-left p-3.5 sm:p-4 rounded-2xl border border-slate-200 hover:border-brand-300 bg-white hover:bg-slate-50 transition flex items-start gap-3.5';
-
-          const badgeClass = isSelected
-            ? 'w-8 h-8 rounded-xl bg-brand-600 text-white font-extrabold text-sm flex items-center justify-center shrink-0 mt-0.5'
-            : 'w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm flex items-center justify-center shrink-0 mt-0.5';
-
-          return `
-            <button
-              type="button"
-              onclick="selectAnswer(${q.id}, '${letter}')"
-              class="${cardClass}"
-            >
-              <span class="${badgeClass}">${letter}</span>
-              <span class="text-sm sm:text-base font-medium text-slate-800 leading-snug pt-1">${escapeHtml(optionText)}</span>
-            </button>
-          `;
-        })
-        .join('');
-
-      document.getElementById('prev-question-btn').disabled = state.currentQuestionIndex === 0;
-      document.getElementById('next-question-btn').disabled = state.currentQuestionIndex === state.questions.length - 1;
-    }
-
-    function selectAnswer(questionId, letter) {
-      if (!state.isExamActive) return;
-      state.answers[questionId] = letter;
-      updateAnsweredCount();
-      renderQuestionNavStrip();
-      renderCurrentQuestion();
-    }
-
-    function updateAnsweredCount() {
-      const answered = state.questions.filter((q) => Boolean(state.answers[q.id])).length;
-      document.getElementById('answered-count').textContent = String(answered);
-    }
-
-    // =========================================================================
-    // FITUR 3: ANTI-PINDAH JENDELA (2 PELANGGARAN = NILAI 0)
-    // =========================================================================
-    function setupAntiCheatListeners() {
-      // 1. Deteksi pindah tab / minimize / buka aplikasi lain di HP
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden && state.isExamActive) {
-          recordWindowViolation('visibilitychange');
-        }
-      });
-
-      // 2. Deteksi kehilangan fokus jendela browser / app switcher HP
-      window.addEventListener('blur', () => {
-        if (state.isExamActive) {
-          // Beri jeda singkat untuk memastikan bukan klik internal di dalam halaman
-          setTimeout(() => {
-            if (state.isExamActive && !document.hasFocus()) {
-              recordWindowViolation('window.blur');
-            }
-          }, 120);
-        }
-      });
-    }
-
-    function recordWindowViolation(sourceType) {
-      if (!state.isExamActive) return;
-
-      // Cegah pencatatan ganda dalam waktu < 800ms untuk satu aksi pindah jendela
-      const now = Date.now();
-      if (now - state.lastViolationTimestamp < 800) {
-        return;
-      }
-      state.lastViolationTimestamp = now;
-
-      state.violations += 1;
-      updateViolationBadge();
-
-      if (state.violations === 1) {
-        // Pelanggaran ke-1: tampilkan modal peringatan tegas (1/2)
-        state.isViolationModalOpen = true;
-        document.getElementById('violation-modal').classList.remove('hidden');
-      } else if (state.violations >= 2) {
-        // Pelanggaran ke-2: ujian langsung dihentikan & nilai otomatis = 0
-        state.isViolationModalOpen = false;
-        document.getElementById('violation-modal').classList.add('hidden');
-        document.getElementById('confirm-submit-modal').classList.add('hidden');
-        finalizeExamSubmission('Nilai 0 — 2x Pelanggaran Pindah Jendela', true);
-      }
-    }
-
-    function acknowledgeViolationWarning() {
-      state.isViolationModalOpen = false;
-      document.getElementById('violation-modal').classList.add('hidden');
-
-      if (state.requireFullscreen && document.documentElement.requestFullscreen && !document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(() => {});
-      }
-
-      showToast('Peringatan 1/2 dicatat. Tetap berada di halaman ujian ini!', 'warning');
-    }
-
-    function updateViolationBadge() {
-      const countText = document.getElementById('violation-count-text');
-      const badge = document.getElementById('violation-badge');
-      countText.textContent = `${Math.min(state.violations, 2)}/2`;
-
-      if (state.violations >= 1) {
-        badge.className = 'px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-red-100 text-red-700 border border-red-300 flex items-center gap-1';
-      } else {
-        badge.className = 'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1';
-      }
-    }
-
-    // =========================================================================
-    // PENGIRIMAN UJIAN & PERHITUNGAN NILAI (TANPA PEMBAHASAN)
-    // =========================================================================
-    function requestSubmitExam() {
-      if (!state.isExamActive) return;
-      const answered = state.questions.filter((q) => Boolean(state.answers[q.id])).length;
-      const unanswered = state.questions.length - answered;
-
-      const textEl = document.getElementById('confirm-submit-text');
-      if (unanswered > 0) {
-        textEl.textContent = `Masih ada ${unanswered} soal yang belum dijawab. Yakin ingin mengirim ujian sekarang?`;
-      } else {
-        textEl.textContent = `Semua ${state.questions.length} soal sudah terjawab. Yakin ingin mengirim ujian sekarang?`;
-      }
-
-      document.getElementById('confirm-submit-modal').classList.remove('hidden');
-    }
-
-    function closeConfirmSubmitModal() {
-      document.getElementById('confirm-submit-modal').classList.add('hidden');
-    }
-
-    function finalizeExamSubmission(reasonLabel = 'Selesai Normal', forceZeroScore = false) {
-      stopTimer();
-      closeConfirmSubmitModal();
-      state.isExamActive = false;
-
-      // Keluar dari mode layar penuh jika sedang aktif
-      if (document.fullscreenElement && document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
-      }
-
-      const totalPoints = state.questions.reduce((sum, q) => sum + (Number(q.points) || 0), 0);
-      let earnedPoints = 0;
-      let correctCount = 0;
-
-      state.questions.forEach((q) => {
-        const userAns = state.answers[q.id];
-        if (userAns && userAns === q.answer) {
-          correctCount += 1;
-          earnedPoints += Number(q.points) || 0;
-        }
-      });
-
-      const computedScore = totalPoints > 0 ? Math.round((earnedPoints / totalPoints) * 100) : 0;
-      const isPenalizedZero = forceZeroScore || state.violations >= 2;
-      const finalScore = isPenalizedZero ? 0 : computedScore;
-
-      const record = {
-        id: Date.now(),
-        timestamp: new Date().toLocaleString('id-ID'),
-        examTitle: state.examTitle,
-        studentName: state.studentName,
-        studentClass: state.studentClass,
-        violations: Math.min(state.violations, 2),
-        correctCount: isPenalizedZero ? 0 : correctCount,
-        totalQuestions: state.questions.length,
-        earnedPoints: isPenalizedZero ? 0 : earnedPoints,
-        totalPoints,
-        score: finalScore,
-        status: isPenalizedZero ? 'Nilai 0 (2x Pelanggaran Pindah Jendela)' : reasonLabel,
-        isPenalizedZero
-      };
-
-      state.recapList.unshift(record);
-      saveRecapToStorage();
-      renderRecapBadge();
-      renderResultScreen(record);
-      switchView('result');
-    }
-
-    function renderResultScreen(record) {
-      const banner = document.getElementById('result-banner');
-      const statusLabel = document.getElementById('result-status-label');
-      const headline = document.getElementById('result-headline');
-      const description = document.getElementById('result-description');
-      const finalScoreEl = document.getElementById('result-final-score');
-
-      if (record.isPenalizedZero) {
-        banner.className = 'p-6 text-white bg-red-700';
-        statusLabel.textContent = 'UJIAN DIHENTIKAN OTOMATIS • PELANGGARAN 2/2';
-        headline.textContent = 'Nilai Anda = 0';
-        description.textContent =
-          'Ujian dihentikan dan nilai otomatis ditetapkan menjadi 0 karena terdeteksi 2 kali pelanggaran keluar/berpindah jendela.';
-        finalScoreEl.className = 'text-3xl sm:text-4xl font-extrabold text-red-600 mt-1';
-      } else {
-        banner.className = 'p-6 text-white bg-emerald-600';
-        statusLabel.textContent = 'UJIAN BERHASIL DIKIRIM';
-        headline.textContent = `Nilai Akhir Anda: ${record.score}`;
-        description.textContent =
-          'Jawaban Anda telah diproses dan dicatat pada rekap nilai.';
-        finalScoreEl.className = 'text-3xl sm:text-4xl font-extrabold text-emerald-700 mt-1';
-      }
-
-      finalScoreEl.textContent = String(record.score);
-      document.getElementById('result-points-earned').textContent = `${record.earnedPoints} / ${record.totalPoints}`;
-      document.getElementById('result-correct-count').textContent = `${record.correctCount} / ${record.totalQuestions}`;
-      document.getElementById('result-violations').textContent = `${record.violations} / 2`;
-      document.getElementById('result-student-name').textContent = record.studentName;
-      document.getElementById('result-student-class').textContent = record.studentClass;
-      document.getElementById('result-exam-title').textContent = record.examTitle;
-      document.getElementById('result-completion-reason').textContent = record.status;
-    }
-
-    function prepareNewStudent() {
-      document.getElementById('student-name').value = '';
-      document.getElementById('student-class').value = '';
-      switchView('student');
-    }
-
-    // =========================================================================
-    // FITUR 5: REKAP NILAI & EKSPOR KE EXCEL (.xlsx)
-    // =========================================================================
-    function loadSavedRecap() {
-      try {
-        const raw = localStorage.getItem('ujian_hp_recap_v1');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            state.recapList = parsed;
-          }
-        }
-      } catch (e) {
-        console.warn('Gagal memuat rekap dari localStorage:', e);
-      }
-      renderRecapBadge();
-    }
-
-    function saveRecapToStorage() {
-      try {
-        localStorage.setItem('ujian_hp_recap_v1', JSON.stringify(state.recapList));
-      } catch (e) {
-        console.warn('Gagal menyimpan rekap ke localStorage:', e);
-      }
-    }
-
-    function renderRecapBadge() {
-      document.getElementById('recap-count-badge').textContent = String(state.recapList.length);
-    }
-
-    function renderRecapTable() {
-      const tbody = document.getElementById('recap-table-body');
-      renderRecapBadge();
-
-      if (state.recapList.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="7" class="py-8 px-4 text-center text-slate-500">
-              Belum ada data nilai siswa yang terekam.
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      tbody.innerHTML = state.recapList
-        .map((item, idx) => {
-          const scoreColor = item.isPenalizedZero
-            ? 'text-red-600 font-extrabold'
-            : 'text-emerald-700 font-extrabold';
-
-          const statusPill = item.isPenalizedZero
-            ? '<span class="px-2 py-1 rounded-lg text-xs font-bold bg-red-100 text-red-700">Nilai 0 (2x Pelanggaran)</span>'
-            : `<span class="px-2 py-1 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-800">${escapeHtml(item.status)}</span>`;
-
-          return `
-            <tr class="hover:bg-slate-50/80">
-              <td class="py-3 px-3 font-medium text-slate-600">${idx + 1}</td>
-              <td class="py-3 px-3 font-bold text-slate-900">${escapeHtml(item.studentName)}</td>
-              <td class="py-3 px-3 text-slate-700">${escapeHtml(item.studentClass)}</td>
-              <td class="py-3 px-3 text-center font-bold ${item.violations >= 1 ? 'text-red-600' : 'text-slate-600'}">${item.violations}/2</td>
-              <td class="py-3 px-3 text-center text-slate-700">${item.correctCount}/${item.totalQuestions}</td>
-              <td class="py-3 px-3 text-center text-base ${scoreColor}">${item.score}</td>
-              <td class="py-3 px-3">${statusPill}</td>
-            </tr>
-          `;
-        })
-        .join('');
-    }
-
-    function clearRecapScores() {
-      if (state.recapList.length === 0) {
-        showToast('Rekap nilai memang sudah kosong.', 'info');
-        return;
-      }
-      state.recapList = [];
-      saveRecapToStorage();
-      renderRecapTable();
-      showToast('Semua data rekap nilai telah dihapus.', 'info');
-    }
-
-    function exportScoresToExcel() {
-      try {
-        if (typeof XLSX === 'undefined') {
-          showToast('Pustaka SheetJS (XLSX) belum termuat.', 'error');
-          return;
-        }
-
-        if (state.recapList.length === 0) {
-          showToast('Belum ada nilai siswa untuk diekspor ke Excel.', 'warning');
-          return;
-        }
-
-        const rowsForExcel = state.recapList.map((r, index) => ({
-          'No': index + 1,
-          'Waktu': r.timestamp,
-          'Judul Ujian': r.examTitle,
-          'Nama Siswa': r.studentName,
-          'Kelas': r.studentClass,
-          'Jumlah Pelanggaran': `${r.violations}/2`,
-          'Jawaban Benar': `${r.correctCount}/${r.totalQuestions}`,
-          'Poin Diperoleh': r.earnedPoints,
-          'Total Bobot Poin': r.totalPoints,
-          'Nilai Akhir': r.score,
-          'Status / Keterangan': r.status
-        }));
-
-        const worksheet = XLSX.utils.json_to_sheet(rowsForExcel);
-        worksheet['!cols'] = [
-          { wch: 6 },
-          { wch: 20 },
-          { wch: 30 },
-          { wch: 24 },
-          { wch: 16 },
-          { wch: 18 },
-          { wch: 16 },
-          { wch: 16 },
-          { wch: 16 },
-          { wch: 12 },
-          { wch: 32 }
-        ];
-
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, 'Rekap_Nilai');
-
-        const safeTitle = (state.examTitle || 'Ujian')
-          .replace(/[^a-zA-Z0-9_-]+/g, '_')
-          .slice(0, 30);
-        XLSX.writeFile(workbook, `Rekap_Nilai_${safeTitle}.xlsx`);
-        showToast('Rekap nilai berhasil diekspor ke file Excel (.xlsx).', 'success');
-      } catch (err) {
-        console.error('Gagal mengekspor rekap ke Excel:', err);
-        showToast('Terjadi kesalahan saat mengekspor ke Excel.', 'error');
-      }
-    }
-
-    // =========================================================================
-    // UTILITAS KEAMANAN TEKS (ESCAPE HTML)
-    // =========================================================================
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-  </script>
-</body>
-</html>
+    .btn {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 18px;
+      border-radius: var(--radius-md);
+      border: none;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s ease, transform 0.12s ease, opacity 0.1
