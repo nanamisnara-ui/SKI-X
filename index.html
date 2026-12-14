@@ -3,29 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ujian Online Siswa — Mobile Exam</title>
+  <title>Ujian Online Siswa - Mobile Exam App</title>
+  <!-- SheetJS (XLSX) untuk impor/ekspor Excel -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #f1f5f9;
       --surface: #ffffff;
-      --surface-subtle: #f8fafc;
+      --surface-alt: #f8fafc;
       --text: #0f172a;
-      --text-muted: #475569;
-      --border: #e2e8f0;
+      --muted: #64748b;
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
       --primary-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
       --success: #16a34a;
       --success-soft: #f0fdf4;
       --warning: #d97706;
       --warning-soft: #fffbeb;
-      --danger: #dc2626;
-      --danger-soft: #fef2f2;
-      --radius-lg: 18px;
-      --radius-md: 12px;
-      --radius-sm: 8px;
-      --shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+      --border: #e2e8f0;
+      --radius: 16px;
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -6px rgba(15, 23, 42, 0.04);
     }
 
     * {
@@ -35,239 +34,56 @@
 
     body {
       margin: 0;
+      padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
+      background-color: var(--bg);
       color: var(--text);
       line-height: 1.5;
       min-height: 100vh;
     }
 
-    /* Sticky Top Timer Bar during Exam */
-    .sticky-timer {
+    /* Sticky Timer Bar (Mode Ujian) */
+    .sticky-timer-bar {
       position: sticky;
       top: 0;
-      z-index: 50;
+      z-index: 40;
       background: rgba(15, 23, 42, 0.96);
-      backdrop-filter: blur(10px);
+      backdrop-filter: blur(8px);
       color: #ffffff;
       padding: 12px 16px;
       display: none;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.2);
+      gap: 10px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
     }
 
-    .sticky-timer.active {
+    .sticky-timer-bar.active {
       display: flex;
     }
 
-    .timer-meta {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-
-    .timer-exam-title {
-      font-size: 0.78rem;
-      color: #94a3b8;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .timer-progress {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: #e2e8f0;
-    }
-
-    .timer-clock {
-      font-variant-numeric: tabular-nums;
-      font-size: 1.2rem;
-      font-weight: 800;
+    .timer-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.14);
       padding: 6px 12px;
       border-radius: 999px;
-      background: #1e293b;
-      border: 1px solid #334155;
-      white-space: nowrap;
+      font-weight: 700;
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
     }
 
-    .timer-clock.warning {
-      background: #78350f;
-      border-color: #f59e0b;
-      color: #fef3c7;
+    .timer-badge.danger {
+      background: var(--danger);
+      animation: pulse 1s infinite;
     }
 
-    .timer-clock.danger {
-      background: #7f1d1d;
-      border-color: #ef4444;
-      color: #fee2e2;
-      animation: pulseClock 1s infinite;
-    }
-
-    @keyframes pulseClock {
+    @keyframes pulse {
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.03); }
     }
 
-    .app-container {
-      max-width: 680px;
-      margin: 0 auto;
-      padding: 18px 16px 48px;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 20px;
-      box-shadow: var(--shadow);
-      margin-bottom: 16px;
-    }
-
-    .header-row {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: var(--primary-soft);
-      color: var(--primary);
-    }
-
-    .badge.success { background: var(--success-soft); color: var(--success); }
-    .badge.warning { background: var(--warning-soft); color: var(--warning); }
-    .badge.danger { background: var(--danger-soft); color: var(--danger); }
-
-    .btn-gear {
-      width: 44px;
-      height: 44px;
-      flex-shrink: 0;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface-subtle);
-      color: var(--text);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 1.2rem;
-      transition: background 0.15s ease, transform 0.15s ease;
-    }
-
-    .btn-gear:hover {
-      background: #e2e8f0;
-    }
-
-    .btn-gear:active {
-      transform: scale(0.96);
-    }
-
-    h1 {
-      font-size: 1.45rem;
-      line-height: 1.25;
-      margin: 6px 0 6px;
-    }
-
-    h2 {
-      font-size: 1.15rem;
-      margin: 0 0 12px;
-    }
-
-    h3 {
-      font-size: 0.98rem;
-      margin: 0 0 8px;
-    }
-
-    p {
-      margin: 0 0 12px;
-      color: var(--text-muted);
-      font-size: 0.95rem;
-    }
-
-    .form-group {
-      margin-bottom: 14px;
-    }
-
-    label {
-      display: block;
-      font-size: 0.88rem;
-      font-weight: 600;
-      margin-bottom: 6px;
-      color: var(--text);
-    }
-
-    input[type="text"],
-    input[type="password"],
-    input[type="number"],
-    input[type="url"] {
-      width: 100%;
-      min-height: 46px;
-      padding: 11px 14px;
-      font-size: 1rem;
-      border: 1.5px solid var(--border);
-      border-radius: var(--radius-md);
-      background: var(--surface);
-      color: var(--text);
-      outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    input:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
-    }
-
-    .checkbox-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 12px 14px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      background: var(--surface-subtle);
-      margin-bottom: 10px;
-      cursor: pointer;
-    }
-
-    .checkbox-row input[type="checkbox"] {
-      width: 20px;
-      height: 20px;
-      accent-color: var(--primary);
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .checkbox-row span {
-      font-size: 0.92rem;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .btn {
-      width: 100%;
-      min-height: 48px;
-      padding: 12px 18px;
-      border-radius: var(--radius-md);
-      border: none;
-      font-size: 0.98rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: background 0.15s ease, transform 0.12s ease, opacity 0.1
+    .progress-pill {
+      font-size: 0.82rem;
+      color: #cbd5e1;
