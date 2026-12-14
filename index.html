@@ -245,73 +245,26 @@
               Atur judul ujian, durasi, lalu impor butir soal dari file <code class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-700">.xlsx</code> atau <code class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-700">.xls</code>.
             </p>
           </div>
-          <button
-            type="button"
-            onclick="downloadExcelTemplate()"
-            class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-semibold shadow-xs transition flex items-center justify-center gap-2 shrink-0"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
-            <span>Unduh Template Excel (.xlsx)</span>
-          </button>
-        </div>
-
-        <!-- Judul Ujian & Durasi -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="sm:col-span-2">
-            <label for="setup-exam-title" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
-              Judul Ujian
-            </label>
-            <input
-              type="text"
-              id="setup-exam-title"
-              value="Penilaian Harian — Matematika & Logika"
-              placeholder="Contoh: UTS Informatika Kelas IX"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none text-sm font-medium transition"
-              oninput="syncExamTitle()"
-            />
-          </div>
-
-          <div>
-            <label for="setup-duration" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
-              Durasi Ujian (Menit)
-            </label>
-            <input
-              type="number"
-              id="setup-duration"
-              value="30"
-              min="1"
-              max="240"
-              oninput="syncStudentExamMeta()"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none text-sm font-semibold transition"
-            />
-          </div>
-        </div>
-
-        <!-- Pengaturan PIN Mode Guru (Terpisah dari Tampilan Siswa) -->
-        <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <p class="text-xs sm:text-sm font-bold text-amber-950">PIN Keamanan Mode Guru</p>
-            <p class="text-xs text-amber-800/85 mt-0.5">
-              PIN bawaan: <strong id="current-teacher-pin-display" class="font-mono">1234</strong>. Siswa tidak dapat membuka Mode Guru tanpa PIN ini.
-            </p>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <input
-              type="password"
-              id="new-teacher-pin-input"
-              maxlength="8"
-              inputmode="numeric"
-              placeholder="PIN baru (4-8 digit)"
-              class="w-36 sm:w-40 px-3 py-2 rounded-xl border border-amber-300 bg-white focus:border-amber-600 focus:ring-2 focus:ring-amber-100 outline-none text-xs sm:text-sm font-mono font-semibold"
-            />
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
-              onclick="updateTeacherPin()"
-              class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold transition shrink-0"
+              onclick="saveActiveExamAsDefault()"
+              class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white text-sm font-semibold shadow-xs transition flex items-center justify-center gap-2"
             >
-              Simpan PIN
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>Tetapkan Jadi Soal Utama</span>
+            </button>
+            <button
+              type="button"
+              onclick="downloadExcelTemplate()"
+              class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-semibold shadow-xs transition flex items-center justify-center gap-2"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Unduh Template Excel (.xlsx)</span>
             </button>
           </div>
         </div>
@@ -385,6 +338,18 @@
           <p id="question-source-info" class="text-xs text-slate-500">
             Memuat soal bawaan contoh. Anda dapat mengunduh template Excel, mengeditnya, lalu mengimpor ulang.
           </p>
+          <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span id="published-package-status" class="text-slate-500 font-medium">
+              Paket tersimpan di perangkat ini: Belum ditetapkan.
+            </span>
+            <button
+              type="button"
+              onclick="resetToBuiltInDefaultQuestions()"
+              class="text-xs font-semibold text-red-600 hover:underline"
+            >
+              Kembalikan ke Soal Contoh Bawaan
+            </button>
+          </div>
 
           <!-- Pratinjau Daftar Soal (Tanpa Pembahasan) -->
           <div id="question-preview-container" class="hidden mt-3 space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
@@ -917,6 +882,8 @@
     // =========================================================================
     // INISIALISASI
     // =========================================================================
+    const CUSTOM_EXAM_STORAGE_KEY = 'ujian_hp_custom_exam_v1';
+
     function loadTeacherPin() {
       try {
         const savedPin = localStorage.getItem('ujian_hp_teacher_pin_v1');
@@ -933,9 +900,139 @@
       }
     }
 
+    function loadSavedCustomExam() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_EXAM_STORAGE_KEY);
+        if (!raw) return false;
+
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.questions) || parsed.questions.length === 0) {
+          return false;
+        }
+
+        const validQuestions = parsed.questions
+          .map((q, idx) => ({
+            id: idx + 1,
+            question: String(q.question || '').trim(),
+            options: {
+              A: String(q.options?.A ?? '-'),
+              B: String(q.options?.B ?? '-'),
+              C: String(q.options?.C ?? '-'),
+              D: String(q.options?.D ?? '-'),
+              E: String(q.options?.E ?? '-')
+            },
+            answer: String(q.answer || 'A').toUpperCase(),
+            points: Number.isFinite(Number(q.points)) && Number(q.points) > 0 ? Number(q.points) : 10
+          }))
+          .filter((q) => q.question.length > 0);
+
+        if (validQuestions.length === 0) return false;
+
+        state.questions = validQuestions;
+        if (typeof parsed.title === 'string' && parsed.title.trim()) {
+          state.examTitle = parsed.title.trim();
+          const titleInput = document.getElementById('setup-exam-title');
+          if (titleInput) titleInput.value = state.examTitle;
+        }
+        if (Number.isFinite(Number(parsed.duration)) && Number(parsed.duration) > 0) {
+          state.durationMinutes = Number(parsed.duration);
+          const durInput = document.getElementById('setup-duration');
+          if (durInput) durInput.value = String(state.durationMinutes);
+        }
+        if (typeof parsed.fullscreen === 'boolean') {
+          state.requireFullscreen = parsed.fullscreen;
+          const fsCheckbox = document.getElementById('setup-fullscreen');
+          if (fsCheckbox) fsCheckbox.checked = parsed.fullscreen;
+        }
+
+        state.questionSourceLabel = `Menggunakan soal utama tersimpan (${validQuestions.length} soal).`;
+        updatePublishedPackageStatus(`Paket utama tersimpan: "${state.examTitle}" (${validQuestions.length} soal).`);
+        return true;
+      } catch (err) {
+        console.warn('Gagal memuat paket soal utama tersimpan:', err);
+        return false;
+      }
+    }
+
+    function updatePublishedPackageStatus(text, isActive = true) {
+      const statusEl = document.getElementById('published-package-status');
+      if (!statusEl) return;
+      statusEl.textContent = text;
+      statusEl.className = isActive
+        ? 'text-emerald-700 font-semibold'
+        : 'text-slate-500 font-medium';
+    }
+
+    function saveActiveExamAsDefault() {
+      try {
+        if (!Array.isArray(state.questions) || state.questions.length === 0) {
+          showToast('Tidak ada soal aktif untuk ditetapkan sebagai soal utama.', 'error');
+          return;
+        }
+
+        syncExamTitle();
+        const durationEl = document.getElementById('setup-duration');
+        const durVal = durationEl ? parseInt(durationEl.value, 10) : state.durationMinutes;
+        const safeDur = Number.isFinite(durVal) && durVal > 0 ? durVal : 30;
+        const wantFullscreen = Boolean(document.getElementById('setup-fullscreen')?.checked);
+
+        const payload = {
+          title: state.examTitle,
+          duration: safeDur,
+          fullscreen: wantFullscreen,
+          questions: state.questions.map((q, idx) => ({
+            id: idx + 1,
+            question: q.question,
+            options: {
+              A: q.options?.A ?? '-',
+              B: q.options?.B ?? '-',
+              C: q.options?.C ?? '-',
+              D: q.options?.D ?? '-',
+              E: q.options?.E ?? '-'
+            },
+            answer: q.answer || 'A',
+            points: Number(q.points) || 10
+          }))
+        };
+
+        localStorage.setItem(CUSTOM_EXAM_STORAGE_KEY, JSON.stringify(payload));
+        state.durationMinutes = safeDur;
+        state.requireFullscreen = wantFullscreen;
+        state.questionSourceLabel = `Menggunakan soal utama tersimpan (${payload.questions.length} soal).`;
+        updatePublishedPackageStatus(`Paket utama tersimpan: "${payload.title}" (${payload.questions.length} soal).`, true);
+        renderQuestionBankSummary();
+        generateStudentShareLink();
+        showToast('Soal utama berhasil disimpan dan link siswa diperbarui!', 'success');
+      } catch (err) {
+        console.error('Gagal menyimpan paket soal utama:', err);
+        showToast('Gagal menyimpan paket soal utama.', 'error');
+      }
+    }
+
+    function resetToBuiltInDefaultQuestions() {
+      try {
+        localStorage.removeItem(CUSTOM_EXAM_STORAGE_KEY);
+      } catch (err) {
+        console.warn('Gagal menghapus paket soal tersimpan:', err);
+      }
+      state.questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+      state.examTitle = 'Penilaian Harian — Matematika & Logika';
+      state.durationMinutes = 30;
+      const titleInput = document.getElementById('setup-exam-title');
+      const durInput = document.getElementById('setup-duration');
+      if (titleInput) titleInput.value = state.examTitle;
+      if (durInput) durInput.value = '30';
+      state.questionSourceLabel = 'Menggunakan 5 soal bawaan contoh.';
+      updatePublishedPackageStatus('Paket tersimpan di perangkat ini: Belum ditetapkan.', false);
+      syncExamTitle();
+      renderQuestionBankSummary();
+      showToast('Dikembalikan ke soal contoh bawaan.', 'info');
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       loadTeacherPin();
       loadSavedRecap();
+      loadSavedCustomExam();
       applySharedExamFromHash();
       syncExamTitle();
       syncStudentExamMeta();
@@ -995,7 +1092,7 @@
 
       const token = encodeExamPayloadBase64Url(payload);
       const baseUrl = `${window.location.origin}${window.location.pathname}`;
-      return `${baseUrl}?mode=student#paket=${token}`;
+      return `${baseUrl}?mode=student&paket=${token}#paket=${token}`;
     }
 
     function generateStudentShareLink() {
@@ -1064,11 +1161,14 @@
 
     function applySharedExamFromHash() {
       try {
+        const searchParams = new URLSearchParams(window.location.search || '');
+        const queryPaket = searchParams.get('paket') || '';
         const hash = window.location.hash || '';
-        const match = hash.match(/paket=([A-Za-z0-9\-_]+)/);
-        if (!match || !match[1]) return;
+        const hashMatch = hash.match(/paket=([A-Za-z0-9\-_]+)/);
+        const encodedToken = queryPaket || (hashMatch ? hashMatch[1] : '');
+        if (!encodedToken) return;
 
-        const decoded = decodeExamPayloadBase64Url(match[1]);
+        const decoded = decodeExamPayloadBase64Url(encodedToken);
         if (!decoded || !Array.isArray(decoded.questions) || decoded.questions.length === 0) return;
 
         const validQuestions = decoded.questions
@@ -1403,8 +1503,9 @@
 
           state.questions = parsedQuestions;
           state.questionSourceLabel = `Diimpor dari "${file.name}" (${parsedQuestions.length} soal valid).`;
+          saveActiveExamAsDefault();
           renderQuestionBankSummary();
-          showToast(`Berhasil mengimpor ${parsedQuestions.length} soal dari Excel!`, 'success');
+          showToast(`Berhasil mengimpor ${parsedQuestions.length} soal dan menetapkannya sebagai soal utama!`, 'success');
         } catch (err) {
           console.error('Error membaca file Excel:', err);
           showToast('Gagal membaca file Excel. Pastikan file tidak rusak.', 'error');
