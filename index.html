@@ -1262,6 +1262,44 @@
     // =========================================================================
     // NAVIGASI TAMPILAN (VIEW)
     // =========================================================================
+    function openTeacherPinModal() {
+      const modal = document.getElementById('teacher-pin-modal');
+      const input = document.getElementById('teacher-pin-input');
+      const errorEl = document.getElementById('teacher-pin-error');
+      if (errorEl) errorEl.classList.add('hidden');
+      if (input) input.value = '';
+      if (modal) modal.classList.remove('hidden');
+      setTimeout(() => {
+        if (input) input.focus();
+      }, 60);
+    }
+
+    function closeTeacherPinModal() {
+      const modal = document.getElementById('teacher-pin-modal');
+      const errorEl = document.getElementById('teacher-pin-error');
+      if (errorEl) errorEl.classList.add('hidden');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function verifyTeacherPin() {
+      const input = document.getElementById('teacher-pin-input');
+      const errorEl = document.getElementById('teacher-pin-error');
+      const enteredPin = input ? input.value.trim() : '';
+
+      if (enteredPin === state.teacherPin) {
+        state.isTeacherUnlocked = true;
+        closeTeacherPinModal();
+        switchView('teacher');
+        showToast('Akses Mode Guru berhasil dibuka.', 'success');
+      } else {
+        if (errorEl) errorEl.classList.remove('hidden');
+        if (input) {
+          input.focus();
+          input.select();
+        }
+      }
+    }
+
     function switchView(targetView) {
       if (state.isExamActive && targetView !== 'exam' && targetView !== 'result') {
         showToast('Ujian sedang berlangsung! Selesaikan atau kirim ujian terlebih dahulu.', 'warning');
